@@ -13,14 +13,19 @@ import urllib.request
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
+from dotenv import load_dotenv
 
 import whisper
+
+load_dotenv()
 
 
 def identify_speakers(audio_path: Path, token: str) -> list[tuple[float, float, str]]:
     """Return diarization turns for an audio file using pyannote.audio."""
     try:
         from pyannote.audio import Pipeline
+        from pyannote.audio.pipelines.speaker_diarization import DiarizeOutput
+        from pyannote.core import Annotation
     except ImportError as error:
         raise RuntimeError(
             "Speaker identification requires pyannote.audio. "
@@ -28,10 +33,22 @@ def identify_speakers(audio_path: Path, token: str) -> list[tuple[float, float, 
         ) from error
 
     pipeline = Pipeline.from_pretrained("pyannote/speaker-diarization-3.1", token=token)
+    if pipeline is None:
+        raise RuntimeError("Failed to load pyannote speaker diarization pipeline.")
+
     diarization = pipeline(str(audio_path))
+    if isinstance(diarization, DiarizeOutput):
+        annotation = diarization.speaker_diarization
+    elif isinstance(diarization, Annotation):
+        annotation = diarization
+    else:
+        raise RuntimeError(
+            f"Unexpected diarization output type: {type(diarization).__name__}"
+        )
+
     return [
-        (turn.start, turn.end, speaker)
-        for turn, _, speaker in diarization.itertracks(yield_label=True)
+        (float(turn.start), float(turn.end), str(speaker))
+        for turn, speaker in annotation
     ]
 
 
@@ -96,34 +113,35 @@ def require_command(command: str) -> None:
         )
 
 
-def summarize_with_gemini(transcript: str, model: str) -> str:
-    """Return a concise summary of a transcript using the Gemini API."""
-    api_key = os.environ.get("GEMINI_API_KEY")
+def summarize_with_openrouter(transcript: str, model: str) -> str:
+    """Return a concise summary of a transcript using the OpenRouter API."""
+    api_key = os.environ.get("OPENROUTER_API_KEY")
     if not api_key:
-        raise RuntimeError("GEMINI_API_KEY must be set when using --summarize.")
+        raise RuntimeError("OPENROUTER_API_KEY must be set when using --summarize.")
 
     request_body = json.dumps(
         {
-            "contents": [
+            "model": model,
+            "messages": [
                 {
-                    "parts": [
-                        {
-                            "text": (
-                                # "Summarize the following video transcript concisely. "
-                                # "Include the main points and any important conclusions.\n\n"
-                                "reformat this text to be easily readable\n\n"
-                                f"{transcript}"
-                            )
-                        }
-                    ]
+                    "role": "user",
+                    "content": (
+                        # "Summarize the following video transcript concisely. "
+                        # "Include the main points and any important conclusions.\n\n"
+                        "reformat this text to be easily readable\n\n"
+                        f"{transcript}"
+                    ),
                 }
-            ]
+            ],
         }
     ).encode("utf-8")
     request = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        "https://openrouter.ai/api/v1/chat/completions",
         data=request_body,
-        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
         method="POST",
     )
     try:
@@ -131,16 +149,16 @@ def summarize_with_gemini(transcript: str, model: str) -> str:
             payload = json.load(response)
     except urllib.error.HTTPError as error:
         detail = error.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Gemini API request failed: {detail}") from error
+        raise RuntimeError(f"OpenRouter API request failed: {detail}") from error
     except urllib.error.URLError as error:
-        raise RuntimeError(f"Could not reach the Gemini API: {error.reason}") from error
+        raise RuntimeError(f"Could not reach the OpenRouter API: {error.reason}") from error
 
     try:
-        summary = payload["candidates"][0]["content"]["parts"][0]["text"]
+        summary = payload["choices"][0]["message"]["content"]
     except (IndexError, KeyError, TypeError) as error:
-        raise RuntimeError("Gemini did not return a text summary.") from error
+        raise RuntimeError("OpenRouter did not return a text summary.") from error
     if not isinstance(summary, str):
-        raise RuntimeError("Gemini did not return a text summary.")
+        raise RuntimeError("OpenRouter did not return a text summary.")
     return summary.strip()
 
 
@@ -156,13 +174,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--summarize",
         action="store_true",
-        help="Summarize the transcript with Gemini using GEMINI_API_KEY",
+        help="Summarize the transcript with OpenRouter using OPENROUTER_API_KEY",
         default=True,
     )
     parser.add_argument(
-        "--gemini-model",
-        default="gemini-3.8-flash",
-        help="Gemini model for --summarize (default: gemini-3.8-flash)",
+        "--llm-model",
+        default="deepseek/deepseek-v4.1-flash",
+        help="OpenRouter model for --summarize (default: deepseek/deepseek-v4.1-flash)",
     )
     parser.add_argument(
         "--speakers",
@@ -234,7 +252,7 @@ def main() -> int:
     print(text)
 
     if args.summarize and len(text) > 200:
-        text = summarize_with_gemini(text, args.gemini_model)
+        text = summarize_with_openrouter(text, args.llm_model)
         print(text)
 
     if args.output:
