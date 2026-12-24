@@ -128,9 +128,7 @@ def main() -> int:
     speaker_turns = resolve_speaker_turns(audio_path, args.speakers, args.hf_token)
 
     status("Formatting transcript ...")
-    print(args.url)
     text = format_transcript(segments, speaker_turns)
-    print(text)
 
     if args.summarize and len(text) > MIN_SUMMARY_LENGTH:
         status(f"Reformatting transcript with {args.llm_model} ...")
