@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+
+STATUS_PREFIX = "[video-summary]"
+
+
+def status(message: str) -> None:
+    """Report which pipeline stage is currently running."""
+    print(f"{STATUS_PREFIX} {message}", file=sys.stderr, flush=True)
 
 
 def run_command(command: list[str], cwd: Path | None = None) -> None:

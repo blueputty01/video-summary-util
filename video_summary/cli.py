@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 from .diarization import identify_speakers
 from .media import download_video, extract_audio, prepare_work_directory
-from .shell import require_command
+from .shell import require_command, status
 from .summarize import summarize_with_openrouter
 from .transcribe import transcribe
 from .transcript import format_transcript
@@ -83,17 +83,20 @@ def resolve_speaker_turns(
 ) -> list[tuple[float, float, str]] | None:
     """Return diarization turns when speaker labels are requested."""
     if not enabled:
+        status("Skipping speaker identification (--no-speakers)")
         return None
     token = hf_token or os.environ.get("HUGGINGFACE_TOKEN")
     if not token:
         raise RuntimeError(
             "Set HUGGINGFACE_TOKEN or pass --hf-token when using --speakers."
         )
+    status("Identifying speakers ...")
     return identify_speakers(audio_path, token)
 
 
 def write_output(output: Path, text: str) -> None:
     """Write the final transcript to disk, creating parent directories."""
+    status(f"Writing transcript to {output} ...")
     output_path = output.expanduser().resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(text + "\n", encoding="utf-8")
@@ -102,29 +105,43 @@ def write_output(output: Path, text: str) -> None:
 
 def main() -> int:
     args = parse_args()
+    status("Checking required tools ...")
     require_command("yt-dlp")
     require_command("ffmpeg")
 
     if args.build:
+        status("Building whisper.cpp with Core ML support ...")
         build_whisper_cpp()
 
+    status("Preparing work directory ...")
     prepare_work_directory()
+
+    status(f"Downloading video from {args.url} ...")
     video_path = download_video(args.url)
+
+    status("Extracting audio with ffmpeg ...")
     audio_path = extract_audio(video_path)
 
+    status(f"Transcribing audio with whisper.cpp (model: {args.model}) ...")
     segments = transcribe(audio_path, args.model, args.language, args.coreml)
+
     speaker_turns = resolve_speaker_turns(audio_path, args.speakers, args.hf_token)
 
+    status("Formatting transcript ...")
     print(args.url)
     text = format_transcript(segments, speaker_turns)
     print(text)
 
     if args.summarize and len(text) > MIN_SUMMARY_LENGTH:
+        status(f"Reformatting transcript with {args.llm_model} ...")
         text = summarize_with_openrouter(text, args.llm_model)
         print(text)
+    elif args.summarize:
+        status("Skipping summary (transcript is too short)")
 
     if args.output:
         write_output(args.output, text)
+    status("Done.")
     return 0
 
 

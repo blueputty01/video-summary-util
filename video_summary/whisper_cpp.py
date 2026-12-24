@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from .config import WHISPER_CPP_DIRECTORY, WHISPER_CPP_REPOSITORY
-from .shell import require_command, run_command
+from .shell import require_command, run_command, status
 
 LOCAL_WHISPER_CLI = WHISPER_CPP_DIRECTORY / "build" / "bin" / "whisper-cli"
 
@@ -41,7 +41,7 @@ def build_whisper_cpp() -> Path:
     require_command("cmake")
 
     if not WHISPER_CPP_DIRECTORY.exists():
-        print(f"Cloning whisper.cpp into {WHISPER_CPP_DIRECTORY} ...")
+        status(f"Cloning whisper.cpp into {WHISPER_CPP_DIRECTORY} ...")
         run_command(
             [
                 "git",
@@ -53,7 +53,7 @@ def build_whisper_cpp() -> Path:
             ]
         )
 
-    print("Building whisper.cpp with Core ML support ...")
+    status("Building whisper.cpp with Core ML support ...")
     run_command(
         [
             "cmake",

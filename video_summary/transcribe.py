@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 from .config import WORK_DIRECTORY
 from .models import ensure_coreml_model, ensure_ggml_model
-from .shell import run_command
+from .shell import run_command, status
 from .transcript import Segment, parse_transcription
 from .whisper_cpp import LOCAL_WHISPER_CLI, find_whisper_cli
 
@@ -24,10 +23,9 @@ def transcribe(
     if use_coreml and whisper_cli == LOCAL_WHISPER_CLI:
         ensure_coreml_model(model, model_path)
     elif use_coreml:
-        print(
+        status(
             "Warning: whisper-cli was built without Core ML support; "
-            "running on CPU. Build it with --build to enable Core ML.",
-            file=sys.stderr,
+            "running on CPU. Build it with --build to enable Core ML."
         )
 
     output_prefix = WORK_DIRECTORY / "transcript"

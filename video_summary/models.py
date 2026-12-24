@@ -16,7 +16,7 @@ from .config import (
     WHISPER_CACHE_DIRECTORY,
     WHISPER_CPP_DIRECTORY,
 )
-from .shell import require_command, run_command
+from .shell import require_command, run_command, status
 
 
 def find_coreml_python() -> str:
@@ -38,7 +38,7 @@ def ensure_coreml_venv() -> Path:
         return COREML_VENV_PYTHON
 
     python = find_coreml_python()
-    print(f"Creating Core ML conversion environment with {python} ...")
+    status(f"Creating Core ML conversion environment with {python} ...")
     run_command([python, "-m", "venv", str(COREML_VENV_DIRECTORY)])
     run_command(
         [str(COREML_VENV_PYTHON), "-m", "pip", "install", "--quiet", "--upgrade", "pip"]
@@ -84,7 +84,7 @@ def ensure_ggml_model(model: str) -> Path:
         )
     whisper_package = Path(spec.origin).parent
     MODEL_DIRECTORY.mkdir(parents=True, exist_ok=True)
-    print(f"Converting {source} to ggml format ...")
+    status(f"Converting {source} to ggml format ...")
     run_command(
         [
             sys.executable,
@@ -116,7 +116,7 @@ def ensure_coreml_model(model: str, model_path: Path) -> Path:
             f"{converter} is missing. Build whisper.cpp first (see README.md)."
         )
 
-    print(f"Generating Core ML encoder for {model} (this can take a few minutes) ...")
+    status(f"Generating Core ML encoder for {model} (this can take a few minutes) ...")
     run_command(
         [
             str(python),
