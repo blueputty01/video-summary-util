@@ -73,13 +73,15 @@ a device-specific format; later runs are fast.
 
 ## Speaker labels
 
+Speaker labels are on by default; disable them with `--no-speakers`.
 `--speakers` uses `pyannote.audio` and requires `HUGGINGFACE_TOKEN` (or
 `--hf-token`).
 
 ## Summaries
 
-`--summarize` reformats the transcript with OpenRouter and requires
-`OPENROUTER_API_KEY`. Set `--llm-model` to choose the model.
+Summaries are on by default; disable them with `--no-summarize`. `--summarize`
+reformats the transcript with OpenRouter and requires `OPENROUTER_API_KEY`. Set
+`--llm-model` to choose the model.
 
 ## Development
 

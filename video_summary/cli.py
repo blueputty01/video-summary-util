@@ -47,9 +47,10 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--summarize",
-        action="store_true",
-        help="Summarize the transcript with OpenRouter using OPENROUTER_API_KEY",
+        action=argparse.BooleanOptionalAction,
         default=True,
+        help="Summarize the transcript with OpenRouter using OPENROUTER_API_KEY "
+        "(default: enabled)",
     )
     parser.add_argument(
         "--llm-model",
@@ -58,9 +59,10 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--speakers",
-        action="store_true",
-        help="Identify speakers and label each transcript segment",
+        action=argparse.BooleanOptionalAction,
         default=True,
+        help="Identify speakers and label each transcript segment "
+        "(default: enabled)",
     )
     parser.add_argument(
         "--hf-token",
