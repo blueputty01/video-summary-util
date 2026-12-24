@@ -17,6 +17,24 @@ speakers, and optionally reformat the transcript with an LLM.
 python main.py <video-url> [-m base] [-l en] [-o transcript.txt]
 ```
 
+## Layout
+
+`main.py` is a thin entry point; the pipeline lives in the `video_summary`
+package:
+
+| Module | Responsibility |
+| --- | --- |
+| `cli.py` | Argument parsing and pipeline orchestration |
+| `config.py` | Shared paths and constants |
+| `media.py` | yt-dlp download and ffmpeg audio extraction |
+| `whisper_cpp.py` | Locating and building the whisper.cpp CLI |
+| `models.py` | ggml and Core ML model preparation |
+| `transcribe.py` | Running whisper.cpp transcription |
+| `transcript.py` | Parsing and formatting transcript segments |
+| `diarization.py` | Speaker identification via pyannote.audio |
+| `summarize.py` | OpenRouter transcript reformatting |
+| `shell.py` | External command helpers |
+
 ## whisper.cpp backend
 
 Transcription runs through the `whisper.cpp` CLI. The script looks for a local
@@ -62,3 +80,10 @@ a device-specific format; later runs are fast.
 
 `--summarize` reformats the transcript with OpenRouter and requires
 `OPENROUTER_API_KEY`. Set `--llm-model` to choose the model.
+
+## Development
+
+This repository is versioned with [Jujutsu](https://jj-vcs.github.io/jj/) (`jj`)
+rather than plain Git. Use `jj status`, `jj log`, `jj describe`, and
+`jj bookmark` instead of `git add`/`git commit`/`git branch`. See
+[AGENTS.md](./AGENTS.md) for details.
