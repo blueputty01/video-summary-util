@@ -6,5 +6,8 @@ venv/
 .DS_Store
 
 .whisper-work
+.whisper-models
+.whisper-cpp
+.whisper-coreml-venv
 
 .env

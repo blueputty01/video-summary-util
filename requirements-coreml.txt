@@ -1,0 +1,8 @@
+# Dependencies for converting Whisper models to Core ML.
+# Installed into .whisper-coreml-venv by main.py, which needs Python 3.11-3.13
+# because coremltools does not ship working binaries for newer versions.
+# torch is pinned because torch.jit.trace was removed in torch 2.16.
+torch==2.7.0
+coremltools
+ane_transformers
+openai-whisper
